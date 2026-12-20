@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --pink: #e8a0b5;
+  --pink-soft: #f7dce5;
+  --page: #fff9fb;
+  --gold: #c6a15b;
+  --ink: #30232a;
+  --muted: #806e77;
+  --rose-dark: #b85c7a;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+::selection { background: var(--pink-soft); color: var(--ink); }
+
+.container { width: min(1180px, calc(100% - 40px)); margin-inline: auto; }
+.eyebrow {
+  color: var(--rose-dark);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+.gold-line { width: 42px; height: 1px; background: var(--gold); }
+
+@keyframes confetti-fall {
+  0% { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(360px) rotate(540deg) scale(0.85); opacity: 0; }
+}
+
+@keyframes celebrate-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes celebrate-ring {
+  0% { transform: scale(0.85); opacity: 0.75; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+@keyframes celebrate-fade-up {
+  0% { transform: translateY(14px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.animate-confetti { animation: confetti-fall var(--fall-duration, 2.8s) cubic-bezier(.25,.46,.45,.94) var(--fall-delay, 0s) forwards; }
+.animate-celebrate-pop { animation: celebrate-pop .55s cubic-bezier(.22,1,.36,1) forwards; }
+.animate-celebrate-ring { animation: celebrate-ring 1.2s ease-out .15s 2 forwards; }
+.animate-celebrate-up { animation: celebrate-fade-up .45s ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-confetti, .animate-celebrate-pop, .animate-celebrate-ring, .animate-celebrate-up {
+    animation: none !important;
+  }
+}
