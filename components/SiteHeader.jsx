@@ -10,7 +10,8 @@ const navItems = [
   ["Shop All", "/shop"],
   ["By Occasion", "/shop?filter=occasion"],
   ["Personalized Gifts", "/shop?filter=personalized"],
-  ["Customize a Box", "/customize"]
+  ["Customize a Box", "/customize"],
+  ["Contact", "/contact"]
 ];
 
 export default function SiteHeader() {

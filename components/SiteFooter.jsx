@@ -19,7 +19,7 @@ export default function SiteFooter() {
         <div>
           <h3 className="text-xs tracking-[.18em] text-[#e8a0b5]">HELP</h3>
           <div className="mt-5 grid gap-3 text-sm text-white/70">
-            <Link href="/shipping-policy">Shipping policy</Link><Link href="/return-refund-policy">Returns & refunds</Link><Link href="/terms-and-conditions">Terms & conditions</Link><Link href="/privacy-policy">Privacy policy</Link>
+            <Link href="/contact">Contact us</Link><Link href="/shipping-policy">Shipping policy</Link><Link href="/return-refund-policy">Returns & refunds</Link><Link href="/terms-and-conditions">Terms & conditions</Link><Link href="/privacy-policy">Privacy policy</Link>
           </div>
         </div>
         <div>
