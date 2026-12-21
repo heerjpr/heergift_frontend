@@ -162,12 +162,19 @@ export default function AdminOrderDetailPage() {
         <>
           <div className="grid gap-4 md:grid-cols-3">
             <section className="rounded-xl border border-pink-100 bg-white p-5 space-y-2 text-sm">
-              <div className="flex items-center gap-2 font-semibold text-[#30232a]">
-                <User size={16} className="text-[#b85c7a]" /> Customer Details
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-semibold text-[#30232a]">
+                  <User size={16} className="text-[#b85c7a]" /> Customer Details
+                </div>
+                {order.isGuest && (
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-medium text-amber-800">
+                    Guest
+                  </span>
+                )}
               </div>
               <p className="font-medium">{order.user?.name || order.shippingAddress?.name || 'Customer'}</p>
-              <p className="text-gray-600">{order.user?.email || 'No email on file'}</p>
-              <p className="text-gray-600">{order.user?.phone || order.shippingAddress?.phone || 'No phone'}</p>
+              <p className="text-gray-600">{order.user?.email || order.guestEmail || 'No email on file'}</p>
+              <p className="text-gray-600">{order.user?.phone || order.guestPhone || order.shippingAddress?.phone || 'No phone'}</p>
             </section>
 
             <section className="rounded-xl border border-pink-100 bg-white p-5 space-y-2 text-sm">
@@ -255,6 +262,16 @@ export default function AdminOrderDetailPage() {
                             </Link>
                           ) : (
                             <span className="font-medium">{x.name}</span>
+                          )}
+                          {x.item?.customization?.occasion && (
+                            <div className="mt-0.5 text-xs text-gray-500">Occasion: {x.item.customization.occasion}</div>
+                          )}
+                          {x.item?.customization?.selections?.length > 0 && (
+                            <ul className="mt-0.5 space-y-0.5 text-xs text-gray-600">
+                              {x.item.customization.selections.map((s, sIdx) => (
+                                <li key={sIdx}>• {s.quantity}× {s.name || 'Gift item'}</li>
+                              ))}
+                            </ul>
                           )}
                           {(x.item?.customization?.recipientName || x.item?.customization?.message) && (
                             <div className="mt-0.5 text-xs text-gray-500">

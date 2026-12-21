@@ -128,6 +128,16 @@ export default function OrderDetailPage() {
                     <p className="mt-1 text-xs text-[#806e77]">
                       Qty: {x.item?.quantity || 1} × {money((x.unitPrice || 0) / 100)} · SKU: {x.sku}
                     </p>
+                    {x.item?.customization?.occasion && (
+                      <p className="mt-1 text-xs text-[#806e77]">Occasion: {x.item.customization.occasion}</p>
+                    )}
+                    {x.item?.customization?.selections?.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-xs text-[#57464f]">
+                        {x.item.customization.selections.map((s, sIdx) => (
+                          <li key={sIdx}>• {s.quantity}× {s.name || "Gift item"}</li>
+                        ))}
+                      </ul>
+                    )}
                     {(x.item?.customization?.recipientName || x.item?.customization?.message) && (
                       <p className="mt-1 text-xs text-[#806e77]">
                         Personalization: {[x.item.customization.recipientName, x.item.customization.message].filter(Boolean).join(" — ")}

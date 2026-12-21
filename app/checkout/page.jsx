@@ -33,6 +33,7 @@ function initialShipping(account) {
   return {
     name: saved.name || account?.name || "",
     phone: saved.phone || account?.phone || "",
+    guestEmail: "",
     line1: saved.line1 || "",
     line2: saved.line2 || "",
     city: saved.city || "",
@@ -78,39 +79,80 @@ export default function Checkout() {
   }, []);
 
   useEffect(() => {
-    if (!ready || !account || order || typeof window === "undefined") return;
+    if (!ready || order || typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const cfOrderId = params.get("cf_order_id");
     if (!cfOrderId) return;
     let live = true;
-    customerApi("/customer/checkout/cashfree/verify", json("POST", { orderId: cfOrderId }))
-      .then((res) => {
-        if (live && res.data?.order) {
-          setOrder(res.data.order);
-          setStep(4);
-          clearCart();
-          window.history.replaceState(null, "", "/checkout");
-        }
-      })
-      .catch(async (e) => {
-        try {
-          await customerApi("/customer/checkout/cashfree/cancel", json("POST", { orderId: cfOrderId }));
-        } catch {}
-        if (live) {
-          setError(e.message || "Payment could not be verified.");
-          window.history.replaceState(null, "", "/checkout");
-        }
-      });
+    const finishUrl = () => window.history.replaceState(null, "", "/checkout");
+    if (account) {
+      customerApi("/customer/checkout/cashfree/verify", json("POST", { orderId: cfOrderId }))
+        .then((res) => {
+          if (live && res.data?.order) {
+            setOrder(res.data.order);
+            setStep(4);
+            clearCart();
+            finishUrl();
+          }
+        })
+        .catch(async (e) => {
+          try {
+            await customerApi("/customer/checkout/cashfree/cancel", json("POST", { orderId: cfOrderId }));
+          } catch {}
+          if (live) {
+            setError(e.message || "Payment could not be verified.");
+            finishUrl();
+          }
+        });
+    } else {
+      let savedGuest = null;
+      try {
+        savedGuest = JSON.parse(sessionStorage.getItem("giftora-guest-cf") || "null");
+      } catch {}
+      if (!savedGuest || savedGuest.orderId !== cfOrderId || !savedGuest.phone) {
+        Promise.resolve().then(() => {
+          if (live) {
+            setError("Could not verify guest payment session. Please contact support with order ID " + cfOrderId + ".");
+            finishUrl();
+          }
+        });
+      } else {
+        api("/guest/checkout/cashfree/verify", json("POST", { orderId: cfOrderId, phone: savedGuest.phone }))
+          .then((res) => {
+            if (live && res.data?.order) {
+              sessionStorage.removeItem("giftora-guest-cf");
+              setOrder(res.data.order);
+              setStep(4);
+              clearCart();
+              finishUrl();
+            }
+          })
+          .catch(async (e) => {
+            try {
+              await api("/guest/checkout/cashfree/cancel", json("POST", { orderId: cfOrderId, phone: savedGuest.phone }));
+            } catch {}
+            sessionStorage.removeItem("giftora-guest-cf");
+            if (live) {
+              setError(e.message || "Payment could not be verified.");
+              finishUrl();
+            }
+          });
+      }
+    }
     return () => {
       live = false;
     };
   }, [ready, account, order, clearCart]);
 
   useEffect(() => {
-    if (!ready || !account || !cart.length || order) return;
+    if (!ready || !cart.length || order) return;
     let live = true;
-    const reqSignature = JSON.stringify({ items: cartPayload(cart), coupon: appliedCoupon || undefined });
-    customerApi("/customer/checkout/quote", json("POST", { items: cartPayload(cart), coupon: appliedCoupon || undefined }))
+    const reqBody = { items: cartPayload(cart), coupon: appliedCoupon || undefined };
+    const reqSignature = JSON.stringify(reqBody);
+    const callQuote = account
+      ? customerApi("/customer/checkout/quote", json("POST", reqBody))
+      : api("/guest/checkout/quote", json("POST", reqBody));
+    callQuote
       .then((r) => {
         if (live) {
           setQuote({ signature: reqSignature, data: r.data });
@@ -136,7 +178,9 @@ export default function Checkout() {
     setBusy(true);
     try {
       const nextPayload = { items: cartPayload(cart), coupon: code };
-      const r = await customerApi("/customer/checkout/quote", json("POST", nextPayload));
+      const r = account
+        ? await customerApi("/customer/checkout/quote", json("POST", nextPayload))
+        : await api("/guest/checkout/quote", json("POST", nextPayload));
       setAppliedCoupon(code);
       setQuote({ signature: JSON.stringify(nextPayload), data: r.data });
       setCouponNotice(`Coupon ${code} applied!`);
@@ -173,9 +217,11 @@ export default function Checkout() {
       postalCode: shipping.postalCode.trim(),
       country: "IN"
     };
+    const cleanGuestEmail = !account && shipping.guestEmail?.trim() ? shipping.guestEmail.trim().toLowerCase() : "";
     const body = {
       items: cartPayload(cart),
       ...(appliedCoupon ? { coupon: appliedCoupon } : {}),
+      ...(cleanGuestEmail ? { guestEmail: cleanGuestEmail } : {}),
       shippingAddress,
       paymentMethod
     };
@@ -190,7 +236,9 @@ export default function Checkout() {
     setBusy(true);
     setError("");
     try {
-      const r = await customerApi("/customer/checkout", json("POST", { ...body, requestId: request.current.id }));
+      const r = account
+        ? await customerApi("/customer/checkout", json("POST", { ...body, requestId: request.current.id }))
+        : await api("/guest/checkout", json("POST", { ...body, requestId: request.current.id }));
       if (paymentMethod === "cod") {
         setOrder(r.data);
         setStep(4);
@@ -203,6 +251,13 @@ export default function Checkout() {
         throw new Error("Could not initialize Cashfree payment session.");
       }
 
+      if (!account && typeof window !== "undefined") {
+        sessionStorage.setItem(
+          "giftora-guest-cf",
+          JSON.stringify({ orderId: r.data.orderNumber, phone: shippingAddress.phone })
+        );
+      }
+
       const cashfree = window.Cashfree({ mode: cfSession.mode || cashfreeConfig.mode || "sandbox" });
       const result = await cashfree.checkout({
         paymentSessionId: cfSession.paymentSessionId,
@@ -210,7 +265,10 @@ export default function Checkout() {
       });
 
       if (result?.error) {
-        const cancelled = await customerApi("/customer/checkout/cashfree/cancel", json("POST", { orderId: r.data.orderNumber }));
+        const cancelled = account
+          ? await customerApi("/customer/checkout/cashfree/cancel", json("POST", { orderId: r.data.orderNumber }))
+          : await api("/guest/checkout/cashfree/cancel", json("POST", { orderId: r.data.orderNumber, phone: shippingAddress.phone }));
+        if (!account && typeof window !== "undefined") sessionStorage.removeItem("giftora-guest-cf");
         if (cancelled.data?.verified && cancelled.data?.order) {
           setOrder(cancelled.data.order);
           setStep(4);
@@ -222,7 +280,10 @@ export default function Checkout() {
       }
 
       if (result?.paymentDetails) {
-        const verified = await customerApi("/customer/checkout/cashfree/verify", json("POST", { orderId: r.data.orderNumber }));
+        const verified = account
+          ? await customerApi("/customer/checkout/cashfree/verify", json("POST", { orderId: r.data.orderNumber }))
+          : await api("/guest/checkout/cashfree/verify", json("POST", { orderId: r.data.orderNumber, phone: shippingAddress.phone }));
+        if (!account && typeof window !== "undefined") sessionStorage.removeItem("giftora-guest-cf");
         setOrder(verified.data.order);
         setStep(4);
         clearCart();
@@ -329,9 +390,21 @@ export default function Checkout() {
 
             <div className="mt-6 space-y-2 text-sm">
               {order.items?.map((x, idx) => (
-                <div key={idx} className="flex justify-between">
-                  <span>{x.name} × {x.item?.quantity}</span>
-                  <span>{money((x.unitPrice * (x.item?.quantity || 1)) / 100)}</span>
+                <div key={idx} className="space-y-0.5">
+                  <div className="flex justify-between">
+                    <span>{x.name} × {x.item?.quantity}</span>
+                    <span>{money((x.unitPrice * (x.item?.quantity || 1)) / 100)}</span>
+                  </div>
+                  {x.item?.customization?.occasion && (
+                    <p className="text-xs text-[#806e77]">Occasion: {x.item.customization.occasion}</p>
+                  )}
+                  {x.item?.customization?.selections?.length > 0 && (
+                    <ul className="pl-3 text-xs text-[#806e77]">
+                      {x.item.customization.selections.map((s, sIdx) => (
+                        <li key={sIdx}>• {s.quantity}× {s.name || "Gift item"}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               ))}
               <div className="border-t border-[#f0dfe6] pt-3 space-y-1 text-sm">
@@ -343,23 +416,34 @@ export default function Checkout() {
             </div>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              {order._id && <Link href={`/orders/${order._id}`} className="bg-[#b85c7a] px-6 py-3 text-xs tracking-widest text-white hover:bg-[#984762]">VIEW ORDER DETAILS</Link>}
-              <Link href="/orders" className="border border-[#b85c7a] px-6 py-3 text-xs tracking-widest text-[#b85c7a] hover:bg-[#f7dce5]">VIEW MY ORDERS</Link>
+              {!order.isGuest && order._id && <Link href={`/orders/${order._id}`} className="bg-[#b85c7a] px-6 py-3 text-xs tracking-widest text-white hover:bg-[#984762]">VIEW ORDER DETAILS</Link>}
+              {!order.isGuest && <Link href="/orders" className="border border-[#b85c7a] px-6 py-3 text-xs tracking-widest text-[#b85c7a] hover:bg-[#f7dce5]">VIEW MY ORDERS</Link>}
+              {order.isGuest && <Link href="/account" className="bg-[#b85c7a] px-6 py-3 text-xs tracking-widest text-white hover:bg-[#984762]">CREATE AN ACCOUNT</Link>}
               <Link href="/shop" className="border border-[#d9b8c4] px-6 py-3 text-xs tracking-widest text-[#493841] hover:bg-[#f7dce5]">CONTINUE SHOPPING</Link>
             </div>
+            {order.isGuest && (
+              <p className="mt-4 text-xs text-[#806e77]">
+                Please save your order number <strong>{order.orderNumber}</strong> for reference with your mobile number ({order.shippingAddress?.phone}).
+              </p>
+            )}
           </section>
         ) : !ready ? (
           <p className="mt-8 text-sm text-[#806e77]">Loading checkout…</p>
-        ) : !account ? (
-          <div className="mt-8 border border-[#f0dfe6] bg-white p-8">
-            <p className="text-sm">Please <Link className="text-[#b85c7a] underline" href="/account">sign in</Link> to continue to checkout.</p>
-          </div>
         ) : !cart.length ? (
           <div className="mt-8 border border-[#f0dfe6] bg-white p-8">
             <p className="text-sm">Your bag is empty. <Link className="text-[#b85c7a] underline" href="/shop">Shop gifts</Link></p>
           </div>
         ) : (
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+          <>
+            {!account && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#ead7df] bg-[#fff9fb] px-5 py-3 text-xs text-[#57464f]">
+                <span>Checking out as a <strong>Guest</strong> — no account required.</span>
+                <Link href="/account?next=/checkout" className="font-medium text-[#b85c7a] underline">
+                  Have an account? Sign in
+                </Link>
+              </div>
+            )}
+            <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
             <div>
               {step === 1 && (
                 <section className="border border-[#f0dfe6] bg-white p-6">
@@ -370,6 +454,16 @@ export default function Checkout() {
                         <div>
                           <p className="font-medium">{item.name}</p>
                           <p className="mt-1 text-xs text-[#806e77]">Qty: {item.quantity}</p>
+                          {item.customization?.occasion && (
+                            <p className="mt-1 text-xs text-[#806e77]">Occasion: {item.customization.occasion}</p>
+                          )}
+                          {item.customization?.selections?.length > 0 && (
+                            <ul className="mt-1 space-y-0.5 text-xs text-[#57464f]">
+                              {item.customization.selections.map((s, sIdx) => (
+                                <li key={`${s.product}-${s.variant || sIdx}`}>• {s.quantity}× {s.name || "Gift item"}</li>
+                              ))}
+                            </ul>
+                          )}
                           {(item.customization?.name || item.customization?.message) && (
                             <p className="mt-1 text-xs text-[#806e77]">
                               Note: {[item.customization.name, item.customization.message].filter(Boolean).join(" — ")}
@@ -455,6 +549,19 @@ export default function Checkout() {
                         className="mt-1 w-full border border-[#ead7df] p-3 text-sm outline-none focus:border-[#b85c7a]"
                       />
                     </label>
+                    {!account && (
+                      <label className="block text-xs sm:col-span-2">
+                        EMAIL ADDRESS (OPTIONAL)
+                        <input
+                          type="email"
+                          maxLength={200}
+                          value={shipping.guestEmail || ""}
+                          onChange={(e) => setShippingOverride({ ...shipping, guestEmail: e.target.value })}
+                          placeholder="you@example.com (for order receipt)"
+                          className="mt-1 w-full border border-[#ead7df] p-3 text-sm outline-none focus:border-[#b85c7a]"
+                        />
+                      </label>
+                    )}
                     <label className="block text-xs sm:col-span-2">
                       ADDRESS LINE 1
                       <input
@@ -626,6 +733,7 @@ export default function Checkout() {
               {(error || syncError) && <p role="alert" className="mt-4 rounded bg-red-50 p-3 text-xs text-red-700">{error || syncError}</p>}
             </aside>
           </div>
+          </>
         )}
       </main>
       <SiteFooter />
