@@ -110,11 +110,11 @@ export default function ProductPage() {
         ...prev,
         data: prev.data
           ? {
-              ...prev.data,
-              reviews: r.data.reviews,
-              ratingAverage: r.data.ratingAverage,
-              ratingCount: r.data.ratingCount
-            }
+            ...prev.data,
+            reviews: r.data.reviews,
+            ratingAverage: r.data.ratingAverage,
+            ratingCount: r.data.ratingCount
+          }
           : prev.data
       }));
       setComment("");
@@ -159,7 +159,7 @@ export default function ProductPage() {
 
           <div className="py-2">
             <div className="eyebrow">{product.category} COLLECTION</div>
-            <h1 className="mt-3 font-serif text-4xl sm:text-5xl">{product.name}</h1>
+            <h1 className="mt-3 font-serif text-3xl sm:text-4xl">{product.name}</h1>
 
             <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-xs text-[#806e77] hover:text-[#b85c7a]">
               <Stars value={ratingAverage} size={14} />
