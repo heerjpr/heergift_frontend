@@ -22,9 +22,9 @@ import { useStore } from "@/context/StoreContext";
 
 const DEFAULT_STORE = {
   name: "Heergift Collection",
-  email: "hello@heergiftcollection.example",
+  email: "hello@heergiftcollection.com",
   phone: "+91 00000 00000",
-  location: "Jaipur, Rajasthan, India",
+  location: "New Delhi, Delhi – 110024, India",
   hours: "Mon – Sat, 10:00 AM – 7:00 PM IST"
 };
 
@@ -81,7 +81,7 @@ export default function ContactPage() {
           setStore((prev) => ({ ...prev, ...res.data }));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       live = false;
     };

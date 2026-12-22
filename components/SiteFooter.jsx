@@ -34,9 +34,9 @@ export default function SiteFooter() {
         <div>
           <h3 className="text-xs tracking-[.18em] text-[#e8a0b5]">GET IN TOUCH</h3>
           <div className="mt-5 grid gap-4 text-sm text-white/70">
-            <p className="flex items-center gap-3"><Mail size={16} /> hello@heergiftcollection.example</p>
+            <p className="flex items-center gap-3"><Mail size={16} /> hello@heergiftcollection.com</p>
             <p className="flex items-center gap-3"><Phone size={16} /> +91 00000 00000</p>
-            <p className="flex items-center gap-3"><MapPin size={16} /> Jaipur, Rajasthan, India</p>
+            <p className="flex items-center gap-3"><MapPin size={16} /> New Delhi, Delhi – 110024, India</p>
           </div>
         </div>
       </div>
