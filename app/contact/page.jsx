@@ -21,8 +21,8 @@ import { json } from "@/lib/shopping";
 import { useStore } from "@/context/StoreContext";
 
 const DEFAULT_STORE = {
-  name: "Giftora",
-  email: "hello@giftora.example",
+  name: "Heergift Collection",
+  email: "hello@heergiftcollection.example",
   phone: "+91 00000 00000",
   location: "Jaipur, Rajasthan, India",
   hours: "Mon – Sat, 10:00 AM – 7:00 PM IST"

@@ -2,7 +2,7 @@ import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
 
 export const metadata = {
-  title: "Giftora | Thoughtful Gifts, Beautifully Wrapped",
+  title: "Heergift Collection | Thoughtful Gifts, Beautifully Wrapped",
   description: "Discover thoughtfully curated gift hampers and personalized gifts for every occasion."
 };
 

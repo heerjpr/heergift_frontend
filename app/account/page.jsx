@@ -220,7 +220,7 @@ export default function AccountPage() {
         ) : (
           <div className="mx-auto max-w-md border border-[#f0dfe6] bg-white p-7 sm:p-9">
             <div className="text-center">
-              <div className="eyebrow">WELCOME TO GIFTORA</div>
+              <div className="eyebrow">WELCOME TO HEERGIFT COLLECTION</div>
               <h1 className="mt-3 font-serif text-4xl">
                 {mode === "register" ? "Create account" : mode === "forgot" ? "Reset password" : "Sign in"}
               </h1>

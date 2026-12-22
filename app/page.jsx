@@ -93,7 +93,7 @@ export default function HomePage() {
         </section>
 
         <section className="container py-20 text-center">
-          <div className="eyebrow">A NOTE FROM US</div><h2 className="mt-3 font-serif text-4xl">The joy is in the details.</h2><p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[#806e77]">From the first thoughtful pick to the final ribbon, every Giftora hamper is designed to make giving feel special.</p>
+          <div className="eyebrow">A NOTE FROM US</div><h2 className="mt-3 font-serif text-4xl">The joy is in the details.</h2><p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[#806e77]">From the first thoughtful pick to the final ribbon, every Heergift Collection hamper is designed to make giving feel special.</p>
         </section>
       </main>
       <SiteFooter />

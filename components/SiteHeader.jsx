@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Heart, LogOut, Search, ShoppingBag, UserRound } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
@@ -39,13 +40,19 @@ export default function SiteHeader() {
       </div>
       <header className="sticky top-0 z-30 border-b border-[#f1e3e8] bg-[#fff9fb]/95 backdrop-blur">
         <div className="container flex h-[76px] items-center justify-between gap-5">
-          <Link href="/" className="text-2xl font-semibold tracking-[.12em] text-[#30232a]">
-            GIFTORA<span className="text-[#c6a15b]">.</span>
-            <span className="mt-1 block text-[8px] font-normal tracking-[.34em] text-[#806e77]">GIFTS WITH MEANING</span>
+          <Link href="/" className="shrink-0" aria-label="Heergift Collection Home">
+            <Image
+              src="/images/heergift-logo.png"
+              alt="Heergift Collection"
+              width={1728}
+              height={417}
+              priority
+              className="h-9 w-auto object-contain sm:h-11 lg:h-12"
+            />
           </Link>
-          <nav className="hidden items-center gap-7 lg:flex">
+          <nav className="hidden items-center gap-5 lg:flex xl:gap-7">
             {navItems.map(([label, href]) => (
-              <Link key={label} href={href} className="text-xs text-[#57464f] transition hover:text-[#b85c7a]">{label}</Link>
+              <Link key={label} href={href} className="whitespace-nowrap text-xs text-[#57464f] transition hover:text-[#b85c7a]">{label}</Link>
             ))}
           </nav>
           <div className="flex items-center gap-4 text-[#493841]">

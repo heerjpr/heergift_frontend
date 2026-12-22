@@ -16,7 +16,7 @@ export default function ShopPage() {
   useEffect(()=>{let live=true;setError('');const q=new URLSearchParams({page:String(page),sort:({low:'price-asc',high:'price-desc',name:'name',featured:'featured'})[sort]});if(search)q.set('search',search);if(category!=='All')q.set('category',category);if(maxPrice!=='3000')q.set('maxPrice',String(Number(maxPrice)*100));api('/products?'+q).then(r=>{if(live){setFiltered(r.data.map(p=>productView(p,cats)));setPages(r.pagination.pages);}}).catch(e=>{if(live){setError(e.message);setFiltered([]);}});return()=>{live=false};},[search,category,sort,maxPrice,page,cats]);
   useEffect(()=>setPage(1),[search,category,sort,maxPrice]);
   return <><SiteHeader /><main className="container py-12">
-    <div className="text-center"><div className="eyebrow">THE GIFTORA COLLECTION</div><h1 className="mt-3 font-serif text-5xl">Find their kind of lovely.</h1><p className="mt-4 text-sm text-[#806e77]">Thoughtful hampers for every person, moment and reason.</p></div>
+    <div className="text-center"><div className="eyebrow">THE HEERGIFT COLLECTION</div><h1 className="mt-3 font-serif text-5xl">Find their kind of lovely.</h1><p className="mt-4 text-sm text-[#806e77]">Thoughtful hampers for every person, moment and reason.</p></div>
     <div className="mt-10 grid gap-8 lg:grid-cols-[220px_1fr]">
       <aside className="h-fit border border-[#f0dfe6] bg-white p-5">
         <div className="flex items-center gap-2 font-serif text-xl"><SlidersHorizontal size={17}/> Refine your search</div>
